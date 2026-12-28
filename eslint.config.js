@@ -17,6 +17,10 @@ module.exports = [
 		}
 	},
 	{
+		files: ['**/*.mjs'],
+		languageOptions: {sourceType: 'module'}
+	},
+	{
 		files: ['lib/**'],
 		rules: {
 			'no-redeclare': ['error', {builtinGlobals: false}]

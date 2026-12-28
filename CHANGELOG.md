@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## 3.0.1 - 2026-12-28
+
+- README rewritten for `async`/`await`, with a generated reference.
+- Examples rewritten as ES modules; they read credentials from the
+  environment. The message waiting example no longer plays or deletes other
+  applications' recordings.
+
 ## 3.0.0 - 2026-12-28
 
 ### Breaking or visible changes
