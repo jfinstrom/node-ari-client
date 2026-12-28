@@ -58,11 +58,25 @@ describe('websocket', {timeout: 10000}, () => {
 
 	it('drops bad messages and reports them', async () => {
 		await ari.start('a');
-		for (const bad of ['{oops', 'null', '7']) {
+		for (const bad of ['', '{oops', 'null', '7']) {
 			const got = next('WebSocketMessageError');
 			mock.send(bad);
 			await got;
 		}
+	});
+
+	it('rejects a pending start() on stop()', async () => {
+		const connecting = ari.start('a');
+		ari.stop();
+		await assert.rejects(Promise.resolve(connecting), /stopped before/);
+
+		await mock.close();
+		const backingOff = next('WebSocketReconnecting');
+		const retrying = assert.rejects(
+			Promise.resolve(ari.start('a')), /stopped before/);
+		await backingOff;
+		ari.stop();
+		await retrying;
 	});
 
 	it('never emits a server supplied "error" event', async () => {

@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## 3.0.0 - unreleased
+## 3.0.0 - 2026-12-28
 
 ### Breaking or visible changes
 - Published from a fork as `@jfinstrom/ari-client`.
@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 - Ports blocked by `fetch` (for example 5060) cannot be used.
 - Websocket authentication moved from the `api_key` query to the
   `Authorization` header.
+- `stop()` before the websocket has connected now rejects the pending
+  `start()`, which used to stay unsettled.
 - Some errors that were rejected as strings are now `Error` objects.
 - `client._swagger` keeps `apis[resource].operations` and
   `apis.events.models`, but is no longer a swagger-client instance.
