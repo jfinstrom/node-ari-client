@@ -53,13 +53,13 @@ function fakeAsterisk(mock, stored) {
 	};
 }
 
-async function run(name, scenario) {
+async function run(name, scenario, args = [], env = {}, enter = true) {
 	const mock = await mockAri();
 	const stored = [{name: 'somebody-elses-recording'}];
 	mock.reply = fakeAsterisk(mock, stored);
 	const child = spawn(process.execPath,
-		['--import', preload, path.join(root, 'examples', `${name}.mjs`)],
-		{env: {...process.env,
+		['--import', preload, path.join(root, 'examples', `${name}.mjs`), ...args],
+		{env: {...process.env, ...env,
 			ARI_URL: mock.url, ARI_USER: 'u', ARI_PASSWORD: 'p'}});
 	let errors = '';
 	child.stderr.on('data', (chunk) => {
@@ -73,8 +73,10 @@ async function run(name, scenario) {
 
 	try {
 		await until(() => mock.sockets.length, `websocket\n${errors}`);
-		mock.send({type: 'StasisStart', args: [], channel: channel});
-		await sent('POST', /\/channels\/c1\/answer/);
+		if (enter) {
+			mock.send({type: 'StasisStart', args: [], channel: channel});
+			await sent('POST', /\/channels\/c1\/answer/);
+		}
 		const dtmf = (digit) => mock.send(
 			{type: 'ChannelDtmfReceived', digit: digit, channel: channel});
 		await scenario({mock, sent, dtmf, channel, stored});
@@ -137,6 +139,51 @@ describe('examples', {timeout: 30000}, () => {
 		await sent('PUT', /newMessages=1/);
 		await sent('DELETE', /\/channels\/c1$/);
 	}));
+
+	it('snoop switches modes without orphans', () => run('snoop',
+		async ({mock, sent}) => {
+			const dial = await sent('POST', /\/channels\?endpoint=/);
+			const id = new URL(dial.url, mock.url).searchParams.get('channelId');
+			const operator = {id: id};
+			const snoops = () => mock.requests.filter(
+				(req) => req.url.includes('/channels/t1/snoop'));
+			const enter = async (count) => {
+				const req = await until(() => snoops()[count - 1], 'snoop');
+				const snoopId = new URL(req.url, mock.url)
+					.searchParams.get('snoopId');
+				mock.send({type: 'StasisStart', args: ['snoop'],
+					channel: {id: snoopId}});
+				await sent('POST', new RegExp(`addChannel\\?channel=${snoopId}`));
+				return snoopId;
+			};
+
+			mock.send({type: 'StasisStart', args: ['operator'],
+				channel: operator});
+			const first = await enter(1);
+			assert.match(snoops()[0].url, /spy=both&whisper=none/);
+			mock.send({type: 'ChannelDtmfReceived', digit: '3',
+				channel: operator});
+			await sent('DELETE', new RegExp(`/channels/${first}$`));
+			const second = await enter(2);
+			assert.match(snoops()[1].url, /spy=both&whisper=both/);
+			mock.send({type: 'ChannelDestroyed', channel: {id: 't1'}});
+			await sent('DELETE', new RegExp(`/channels/${second}$`));
+			await sent('DELETE', new RegExp(`/channels/${id}$`));
+			await sent('DELETE', /\/bridges\//);
+		}, ['t1', 'PJSIP/100'], {}, false));
+
+	for (const [mode, request] of [
+		['redirect', /\/channels\/c1\/redirect\?endpoint=PJSIP%2F200/],
+		['dialplan', /\/channels\/c1\/continue\?context=from-internal&extension=/],
+		['refer', /\/endpoints\/refer\?to=pjsip%3A100&from=/]
+	]) {
+		it(`call_transfer ${mode}`, () => run('call_transfer',
+			async ({mock, sent, channel}) => {
+				mock.send({type: 'StasisStart', args: [], channel: channel});
+				await sent('POST', request);
+			}, [mode, 'PJSIP/200'],
+			{TRANSFER_TO: 'pjsip:100', TRANSFER_FROM: 'pjsip:ari'}, false));
+	}
 
 	it('mwi only deletes its own recordings', () => run('mwi',
 		async ({sent, dtmf, stored, mock}) => {

@@ -1984,7 +1984,8 @@ ari.on('TextMessageReceived', (event, endpoint) => {});
 ## Examples
 
 The [examples](examples) folder has complete applications for bridging, device
-state, message waiting indication, originating, and playback control. They read
+state, message waiting indication, originating, playback control, live call
+monitoring (`snoop.mjs`), and call transfer (`call_transfer.mjs`). They read
 `ARI_URL`, `ARI_USER`, and `ARI_PASSWORD` from the environment:
 
 ```bash

@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 - Examples rewritten as ES modules; they read credentials from the
   environment. The message waiting example no longer plays or deletes other
   applications' recordings.
+- New examples: `snoop.mjs` and `call_transfer.mjs`.
 
 ## 3.0.0 - 2026-12-28
 

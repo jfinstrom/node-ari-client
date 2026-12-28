@@ -10,8 +10,10 @@ const NAME = 'device-state-example';
 const deviceName = `Stasis:${NAME}`;
 const ari = await connect();
 
-const bridge = ari.Bridge();
-await bridge.create({ type: 'mixing' });
+// reuse the bridge from an earlier run instead of leaving one behind each time
+const bridge =
+	(await ari.bridges.list()).find(({ name }) => name === NAME) ??
+	await ari.Bridge().create({ type: 'mixing', name: NAME });
 
 const setState = (deviceState) =>
 	ari.deviceStates.update({ deviceName, deviceState });

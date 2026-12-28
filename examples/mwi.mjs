@@ -1,6 +1,9 @@
 // A one mailbox voicemail that drives a message waiting indicator. Press 5 to
 // leave a message, 6 to hear and delete the oldest one.
 //
+// Updating the indicator needs res_ari_mailboxes, which cannot be loaded next
+// to app_voicemail (as on FreePBX). Recording and playback work without it.
+//
 // exten => 7000,1,Stasis(mwi-example)
 
 import { randomUUID } from 'node:crypto';
@@ -18,7 +21,11 @@ async function messages() {
 
 async function updateIndicator() {
 	const { length } = await messages();
-	await mailbox.update({ oldMessages: 0, newMessages: length });
+	try {
+		await mailbox.update({ oldMessages: 0, newMessages: length });
+	} catch (err) {
+		console.error(`Mailbox not updated: ${err.message}`);
+	}
 }
 
 async function play(channel, media) {
