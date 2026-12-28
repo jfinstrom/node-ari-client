@@ -15,7 +15,7 @@
 
 'use strict';
 
-var client = require('ari-client');
+var client = require('@jfinstrom/ari-client');
 
 client.connect('http://ari.js:8088', 'user', 'secret',
     /**

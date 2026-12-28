@@ -1,8 +1,8 @@
 {
-  "name": "ari-client",
+  "name": "@jfinstrom/ari-client",
   "version": "3.0.0",
   "description": "JavaScript client for Asterisk REST Interface.",
-  "homepage": "https://github.com/asterisk/node-ari-client",
+  "homepage": "https://github.com/jfinstrom/node-ari-client#readme",
   "keywords": [
     "Asterisk",
     "ARI"
@@ -16,10 +16,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/asterisk/node-ari-client.git"
+    "url": "git+https://github.com/jfinstrom/node-ari-client.git"
   },
   "bugs": {
-    "url": "https://github.com/asterisk/node-ari-client/issues"
+    "url": "https://github.com/jfinstrom/node-ari-client/issues"
   },
   "license": "Apache-2.0",
   "author": "Samuel Fortier-Galarneau",
@@ -40,5 +40,11 @@
   "files": [
     "lib",
     "CHANGELOG.md"
-  ]
+  ],
+  "contributors": [
+    "James Finstrom"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

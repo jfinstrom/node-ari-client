@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## 3.0.0 - unreleased
 
 ### Breaking or visible changes
+- Published from a fork as `@jfinstrom/ari-client`.
 - Requires Node.js 22 or later.
 - Requests go to the configured URL, not the `basePath` advertised by
   Asterisk. Redirects are not followed.

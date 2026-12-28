@@ -1,5 +1,8 @@
 # node-ari-client
 
+A maintained fork of
+[asterisk/node-ari-client](https://github.com/asterisk/node-ari-client).
+
 This module contains the Node.js client library for the Asterisk REST Interface.
 It reads the API definitions served by your Asterisk instance, so the available
 operations always match your Asterisk version.
@@ -12,7 +15,20 @@ from 2.x.
 ## Installation
 
 ```bash
-$ npm install ari-client
+$ npm install @jfinstrom/ari-client
+```
+
+To replace the original `ari-client` without changing any `require` calls,
+install it under the old name:
+
+```bash
+$ npm install ari-client@npm:@jfinstrom/ari-client
+```
+
+Both commands need the package on npm. To install straight from GitHub:
+
+```bash
+$ npm install ari-client@github:jfinstrom/node-ari-client
 ```
 
 ## Security and connection notes
@@ -34,14 +50,14 @@ of ARI and to configure a client with all available resources and operations.
 Callbacks:
 
 ```javascript
-var client = require('ari-client');
+var client = require('@jfinstrom/ari-client');
 client.connect(url, username, password, function (err, ari) {})
 ```
 
 Promises:
 
 ```javascript
-var client = require('ari-client');
+var client = require('@jfinstrom/ari-client');
 client.connect(url, username, password)
   .then(function (ari) {})
   .catch(function (err) {});
@@ -3870,7 +3886,7 @@ ari.on('CallClaimed', function (event, channel) {});
 Callbacks:
 
 ```javascript
-var client = require('ari-client'),
+var client = require('@jfinstrom/ari-client'),
     util = require('util');
 
 client.connect('http://localhost:8088', 'user', 'secret', client_loaded);
@@ -3928,7 +3944,7 @@ function client_loaded (err, ari) {
 Promises:
 
 ```javascript
-var client = require('ari-client'),
+var client = require('@jfinstrom/ari-client'),
     Promise = require('bluebird'),
     util = require('util');
 

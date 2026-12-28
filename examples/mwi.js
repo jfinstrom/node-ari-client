@@ -15,7 +15,7 @@
 
 'use strict';
 
-var client = require('ari-client');
+var client = require('@jfinstrom/ari-client');
 var util = require('util');
 
 // replace ari.js with your Asterisk instance
