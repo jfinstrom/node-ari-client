@@ -12,9 +12,7 @@
 var hock = require('hock');
 var fs = require('fs');
 var util = require('util');
-var moment = require('moment');
 var ws = require('ws');
-var portfinder = require('portfinder');
 
 /**
  *  Creates a web socket server that can be used to send messages to a unit test
@@ -47,6 +45,10 @@ function createWebSocketServer (httpserver) {
      */
     send: function (msg) {
       if (socket) {
+        // ws 8 silently drops sends on a closed socket
+        if (socket.readyState !== ws.OPEN) {
+          throw new Error('not connected');
+        }
         socket.send(JSON.stringify(msg));
       }
     },
@@ -57,6 +59,9 @@ function createWebSocketServer (httpserver) {
      *  This is intended to test client auto-reconnect.
      */
     reconnect: function() {
+      server.clients.forEach(function (client) {
+        client.close();
+      });
       server.close(function() {
         server = new ws.Server({server: httpserver});
         server.on('connection', processConnection);
@@ -224,7 +229,7 @@ function readJsonFixture (filename, port) {
 function getJsonHeaders (json) {
   return {
     'server': 'Asterisk/SVN-branch-12-r410918M',
-    'date': moment().utc().format('ddd, DD MMM YYYY HH:mm:ss [GMT]'),
+    'date': new Date().toUTCString(),
     'connection': 'close',
     'cache-control': 'no-cache, no-store',
     'content-length': util.format('%s', json.length),

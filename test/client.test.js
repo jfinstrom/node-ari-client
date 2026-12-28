@@ -11,10 +11,12 @@
 
 var util = require('util');
 var assert = require('assert');
+var test = require('node:test');
+var describe = test.describe, it = test.it;
+var before = test.before, after = test.after;
 var _ = require('lodash');
 var Promise = require('bluebird');
 var http = require('http');
-var portfinder = require('portfinder');
 var client = require('../lib/client.js');
 var helpers = require('./helpers.js');
 
@@ -128,13 +130,16 @@ describe('client', function () {
   var server = null;
   var wsserver = null;
 
-  before(function (done) {
-    portfinder.getPort(function (err, port) {
-      assert.ifError(err);
-
-      server = helpers.buildMockServer(port);
-      server.realServer = http.createServer(server.handler);
-      server.realServer.listen(port, function () {
+  before(function (t, done) {
+          server = {};
+      server.realServer = http.createServer(function (req, res) {
+        server.handler(req, res);
+      });
+      server.realServer.listen(0, function () {
+        var port = server.realServer.address().port;
+        var mock = helpers.buildMockServer(port);
+        mock.realServer = server.realServer;
+        server = mock;
         url = util.format(url, port);
         client.connect(url, user, pass, function (err, connectedClient) {
           ari = connectedClient;
@@ -143,19 +148,19 @@ describe('client', function () {
           done();
         });
       });
-    });
   });
 
-  after(function (done) {
+  after(function (t, done) {
     ari.stop();
+    server.realServer.closeAllConnections();
     server.realServer.close(done);
   });
 
-  it('should connect', function (done) {
+  it('should connect', function (t, done) {
     client.connect(url, user, pass, done);
   });
 
-  it('should send an error on ENOTFOUND', function (done) {
+  it('should send an error on ENOTFOUND', function (t, done) {
     client.connect(
       hostIsNotReachableUrls.ENOTFOUND, user, pass, function (err) {
       if (err && err.name === 'HostIsNotReachable') {
@@ -167,7 +172,7 @@ describe('client', function () {
     });
   });
 
-  it('should send an error on ECONNREFUSED', function (done) {
+  it('should send an error on ECONNREFUSED', function (t, done) {
     client.connect(
       hostIsNotReachableUrls.ECONNREFUSED, user, pass, function (err) {
       if (err && err.name === 'HostIsNotReachable') {
@@ -179,7 +184,7 @@ describe('client', function () {
     });
   });
 
-  it('should auto-reconnect websocket', function (done) {
+  it('should auto-reconnect websocket', function (t, done) {
     wsserver.reconnect();
 
     setTimeout(function() {
@@ -198,7 +203,7 @@ describe('client', function () {
     }, 1000);
   });
 
-  it('should not auto-reconnect websocket after calling stop', function (done) {
+  it('should not auto-reconnect websocket after calling stop', function (t, done) {
     ari.stop();
 
     setTimeout(function() {
@@ -214,7 +219,7 @@ describe('client', function () {
     }, 1000);
   });
 
-  it('send reconnect lifecycle events', function (done) {
+  it('send reconnect lifecycle events', function (t, done) {
     client.connect(url, user, pass, function (err) {
       if (err) { return done(err); }
       wsserver.reconnect();
@@ -226,11 +231,9 @@ describe('client', function () {
     });
   });
 
-  it('can reconnect a lot if it can successfully connect', function (done) {
+  it('can reconnect a lot if it can successfully connect',
+      {timeout: 60000}, function (t, done) {
     var reconnectCount = 20;
-
-    // this test might be a bit slow
-    this.timeout(60000);
 
     client.connect(url, user, pass, function (err) {
       if (err) { return done(err); }
@@ -255,7 +258,7 @@ describe('client', function () {
     });
   });
 
-  it('should connect using promises', function (done) {
+  it('should connect using promises', function (t, done) {
     client.connect(url, user, pass).then(function (client) {
       if (client) {
         done();
@@ -263,7 +266,7 @@ describe('client', function () {
     }).done();
   });
 
-  it('should have all resources', function (done) {
+  it('should have all resources', function (t, done) {
     var candidates = _.keys(ari);
     var expected = [
       'asterisk',
@@ -286,7 +289,7 @@ describe('client', function () {
     done();
   });
 
-  it('should have all instance creators', function (done) {
+  it('should have all instance creators', function (t, done) {
     var candidates = _.keys(ari);
     var expected = [
       'Bridge',
@@ -304,7 +307,7 @@ describe('client', function () {
 
   describe('#resources', function () {
     _.each(operations, function (value, key) {
-      it(util.format('%s should have all operations', key), function (done) {
+      it(util.format('%s should have all operations', key), function (t, done) {
         var candidates = _.keys(ari[key]);
         var expected = value;
 
@@ -317,7 +320,7 @@ describe('client', function () {
       });
     });
 
-    it('should support promises', function (done) {
+    it('should support promises', function (t, done) {
       var bridge = ari.Bridge('promises');
 
       server
@@ -352,7 +355,7 @@ describe('client', function () {
       }
     });
 
-    it('should work with promisify', function (done) {
+    it('should work with promisify', function (t, done) {
       var bridge = ari.Bridge('denodeify');
 
       server
@@ -391,7 +394,7 @@ describe('client', function () {
       }
     });
 
-    it('should not find resources that do not exist', function (done) {
+    it('should not find resources that do not exist', function (t, done) {
 
       server
         .get('/ari/bridges/1')
@@ -407,7 +410,7 @@ describe('client', function () {
     });
 
     it('should not find resources that do not exist using promises',
-       function (done) {
+       function (t, done) {
 
       server
         .get('/ari/bridges/1')
@@ -422,7 +425,7 @@ describe('client', function () {
       .done();
     });
 
-    it('should deal with a bad parameter', function (done) {
+    it('should deal with a bad parameter', function (t, done) {
 
       server
         .post('/ari/bridges?type=holding')
@@ -449,7 +452,7 @@ describe('client', function () {
       });
     });
 
-    it('should deal with a bad parameter using promises', function (done) {
+    it('should deal with a bad parameter using promises', function (t, done) {
 
       server
         .post('/ari/bridges?type=holding')
@@ -478,7 +481,7 @@ describe('client', function () {
       .done();
     });
 
-    it('should pass ids to operations when appropriate', function (done) {
+    it('should pass ids to operations when appropriate', function (t, done) {
 
       var bridge = ari.Bridge();
       server
@@ -502,7 +505,7 @@ describe('client', function () {
     });
 
     it('should pass ids to operations when appropriate using promises',
-     function (done) {
+     function (t, done) {
 
       var bridge = ari.Bridge();
       server
@@ -529,7 +532,7 @@ describe('client', function () {
   });
 
   describe('#creators', function () {
-    it('should generate unique ids', function (done) {
+    it('should generate unique ids', function (t, done) {
       var bridge = ari.Bridge();
       var bridge2 = ari.Bridge();
       var regex = /[a-z0-9]{8}(-[a-z0-9]{4}){3}-[a-z0-9]{12}/;
@@ -543,7 +546,7 @@ describe('client', function () {
       done();
     });
 
-    it('should have all operations', function (done) {
+    it('should have all operations', function (t, done) {
       var bridge = ari.Bridge();
 
       _.each(operations.bridges, function (operation) {
@@ -553,7 +556,7 @@ describe('client', function () {
       done();
     });
 
-    it('should pass unique id when calling a create method', function (done) {
+    it('should pass unique id when calling a create method', function (t, done) {
       var bridge = ari.Bridge();
 
       server
@@ -569,7 +572,7 @@ describe('client', function () {
     });
 
     it('should pass unique id when calling a create method using promises',
-       function (done) {
+       function (t, done) {
 
       var bridge = ari.Bridge();
 
@@ -586,7 +589,7 @@ describe('client', function () {
       .done();
     });
 
-    it('should pass instance id when calling a create method', function (done) {
+    it('should pass instance id when calling a create method', function (t, done) {
       var bridge = ari.Bridge();
       var recording = ari.LiveRecording();
 
@@ -616,7 +619,7 @@ describe('client', function () {
     });
 
     it('should pass instance id when calling a create method using promises',
-       function (done) {
+       function (t, done) {
 
       var bridge = ari.Bridge();
       var recording = ari.LiveRecording();
@@ -648,7 +651,7 @@ describe('client', function () {
       .done();
     });
 
-    it('should not modify options passed in to operations', function (done) {
+    it('should not modify options passed in to operations', function (t, done) {
       var bridge = ari.Bridge();
 
       server
@@ -682,7 +685,7 @@ describe('client', function () {
     });
 
     it('should not modify options passed in to operations using promises',
-       function (done) {
+       function (t, done) {
 
       var bridge = ari.Bridge();
 
@@ -717,7 +720,7 @@ describe('client', function () {
       .done();
     });
 
-    it('should allow passing in id on creation', function (done) {
+    it('should allow passing in id on creation', function (t, done) {
       var recording = ari.LiveRecording('mine');
       var channel = ari.Channel('1234');
 
@@ -727,7 +730,7 @@ describe('client', function () {
       done();
     });
 
-    it('should allow passing in values on creation', function (done) {
+    it('should allow passing in values on creation', function (t, done) {
       var mailbox = ari.Mailbox({name: '1234', oldMessages: 0});
 
       assert.equal(mailbox.name, '1234');
@@ -736,7 +739,7 @@ describe('client', function () {
       done();
     });
 
-    it('should allow passing in id and values on creation', function (done) {
+    it('should allow passing in id and values on creation', function (t, done) {
       var mailbox = ari.Mailbox('1234', {oldMessages: 0});
 
       assert.equal(mailbox.name, '1234');
@@ -746,7 +749,7 @@ describe('client', function () {
     });
 
     it('should allow passing function variables to client or resource',
-        function (done) {
+        function (t, done) {
 
       var channel = ari.Channel();
       var body = '{"variables":{"CALLERID(name)":"Alice"}}';
@@ -785,7 +788,7 @@ describe('client', function () {
     });
 
     it('should allow passing function variables ' +
-       'to client or resource using promises', function (done) {
+       'to client or resource using promises', function (t, done) {
 
       var channel = ari.Channel();
       var body = '{"variables":{"CALLERID(name)":"Bob"}}';
@@ -823,7 +826,7 @@ describe('client', function () {
     });
 
     it('should allow passing standard variables to client or resource',
-        function (done) {
+        function (t, done) {
 
       var channel = ari.Channel();
       var body = '{"variables":{"CUSTOM":"myvar"}}';
@@ -862,7 +865,7 @@ describe('client', function () {
     });
 
     it('should allow passing standard variables ' +
-       'to client or resource using promises', function (done) {
+       'to client or resource using promises', function (t, done) {
 
       var channel = ari.Channel();
       var body = '{"variables":{"CUSTOM":"myothervar"}}';

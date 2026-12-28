@@ -16,7 +16,7 @@
 
 'use strict';
 
-var client = require('ari-client');
+var client = require('@jfinstrom/ari-client');
 
 var ENDPOINT = 'PJSIP/sipphone';
 

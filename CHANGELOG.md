@@ -2,6 +2,45 @@
 
 All notable changes to this project will be documented in this file.
 
+## 3.0.0 - 2026-12-28
+
+### Breaking or visible changes
+- Published from a fork as `@jfinstrom/ari-client`.
+- Requires Node.js 22 or later.
+- Requests go to the configured URL, not the `basePath` advertised by
+  Asterisk. Redirects are not followed.
+- HTTP proxies need `NODE_USE_ENV_PROXY=1`.
+- Ports blocked by `fetch` (for example 5060) cannot be used.
+- Websocket authentication moved from the `api_key` query to the
+  `Authorization` header.
+- `stop()` before the websocket has connected now rejects the pending
+  `start()`, which used to stay unsettled.
+- Some errors that were rejected as strings are now `Error` objects.
+- `client._swagger` keeps `apis[resource].operations` and
+  `apis.events.models`, but is no longer a swagger-client instance.
+
+### Security
+- The password is no longer part of the websocket URL.
+- Credentials are no longer shared between clients in one process.
+- Application names are URL-encoded; `.` and `..` path values are rejected.
+- Removed `swagger-client`, `request`, and other vulnerable dependencies.
+  `npm audit` reports no findings.
+
+### Fixed
+- Crash on unknown event types, invalid JSON, or resources without an id.
+- Crash in `stop()` before `start()` and `ping()` while connecting.
+- `stop()` cancels pending reconnects and closes every socket.
+- Operations that failed on a network error never settled.
+- `endpoints.sendMessage` lost the `body` message text.
+- Endpoint instances did not pass `tech` and `resource` to operations.
+- `ari.Channel('id')` copied the characters of the id as properties.
+- `ari.Endpoint('tech/resource')` and `ari.Asterisk()` did not work.
+- `playWithId` and `snoopChannelWithId` ignored the instance passed in.
+
+### Development
+- `node:test`, eslint, and GitHub Actions replace mocha, nyc, jshint, grunt,
+  and Travis.
+
 ## 2.1.0 - 2018-12-17
 
 - moved to lodash (from underscore)

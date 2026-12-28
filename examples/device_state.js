@@ -16,7 +16,7 @@
 
 'use strict';
 
-var client = require('ari-client');
+var client = require('@jfinstrom/ari-client');
 var util = require('util');
 
 var BRIDGE_STATE = 'device-state-example';
