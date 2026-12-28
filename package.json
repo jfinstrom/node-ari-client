@@ -1,6 +1,6 @@
 {
   "name": "ari-client",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "description": "JavaScript client for Asterisk REST Interface.",
   "homepage": "https://github.com/asterisk/node-ari-client",
   "keywords": [
@@ -9,44 +9,36 @@
   ],
   "main": "./lib/client.js",
   "scripts": {
+    "lint": "eslint .",
     "pretest": "npm run lint",
-    "test": "nyc mocha",
-    "lint": "jshint . --verbose"
+    "test": "node --throw-deprecation --test --test-timeout=60000 --experimental-test-coverage --test-coverage-include=\"lib/**\" --test-coverage-lines=75 --test-coverage-branches=70 --test-coverage-functions=70 \"test/*.test.js\"",
+    "update-fixtures": "node scripts/update-fixtures.js"
   },
   "repository": {
     "type": "git",
-    "url": "git://github.com/asterisk/node-ari-client"
+    "url": "git+https://github.com/asterisk/node-ari-client.git"
   },
   "bugs": {
-    "url": "https://issues.asterisk.org",
-    "email": "asterisk-app-dev@lists.digium.com"
+    "url": "https://github.com/asterisk/node-ari-client/issues"
   },
   "license": "Apache-2.0",
   "author": "Samuel Fortier-Galarneau",
   "dependencies": {
-    "backoff-func": "^0.1.2",
-    "bluebird": "^3.5.2",
-    "lodash": "^4.17.10",
-    "request": "^2.34.0",
-    "swagger-client": "2.0.26",
-    "uuid": "^3.0.0",
-    "ws": "^6.0.0"
+    "bluebird": "^3.7.2",
+    "lodash": "^4.18.1",
+    "ws": "^8.23.4"
   },
   "engines": {
-    "node": ">=8"
+    "node": ">=22"
   },
   "devDependencies": {
-    "async": "^2.6.1",
-    "grunt": "^1.0.1",
-    "grunt-cli": "^1.2.0",
-    "grunt-jsdoc": "^2.1.0",
-    "hock": "^1.3.1",
-    "env-test": "^1.0.0",
-    "jshint": "^2.9.2",
-    "mocha": "^5.2.0",
-    "moment": "^2.6.0",
-    "mustache": "^2.2.1",
-    "nyc": "^15.0.0",
-    "portfinder": "^1.0.6"
-  }
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
+    "hock": "^1.3.1"
+  },
+  "files": [
+    "lib",
+    "CHANGELOG.md"
+  ]
 }

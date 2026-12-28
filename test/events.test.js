@@ -13,9 +13,11 @@
 var client = require('../lib/client.js');
 var _ = require('lodash');
 var util = require('util');
-var portfinder = require('portfinder');
 var http = require('http');
 var assert = require('assert');
+var test = require('node:test');
+var describe = test.describe, it = test.it;
+var before = test.before, after = test.after;
 var helpers = require('./helpers.js');
 
 describe('events', function () {
@@ -27,13 +29,16 @@ describe('events', function () {
   var server = null;
   var wsserver = null;
 
-  before(function (done) {
-    portfinder.getPort(function (err, port) {
-      assert.ifError(err);
-
-      server = helpers.buildMockServer(port);
-      server.realServer = http.createServer(server.handler);
-      server.realServer.listen(port, function () {
+  before(function (t, done) {
+          server = {};
+      server.realServer = http.createServer(function (req, res) {
+        server.handler(req, res);
+      });
+      server.realServer.listen(0, function () {
+        var port = server.realServer.address().port;
+        var mock = helpers.buildMockServer(port);
+        mock.realServer = server.realServer;
+        server = mock;
         url = util.format(url, port);
         client.connect(url, user, pass, function (err, connectedClient) {
           ari = connectedClient;
@@ -46,16 +51,16 @@ describe('events', function () {
           }, 1000);
         });
       });
-    });
   });
 
-  after(function (done) {
+  after(function (t, done) {
     ari.stop();
+    server.realServer.closeAllConnections();
     server.realServer.close(done);
   });
 
   describe('#client', function () {
-    it('should have event functions', function (done) {
+    it('should have event functions', function (t, done) {
       assert(_.isFunction(ari.on), 'on exists');
       assert(_.isFunction(ari.once), 'once exists');
       assert(_.isFunction(ari.addListener), 'addListener exists');
@@ -64,7 +69,7 @@ describe('events', function () {
       done();
     });
 
-    it('should receive all events', function (done) {
+    it('should receive all events', function (t, done) {
       var count = 0;
       ari.on('PlaybackFinished', function (event, playback) {
         count += 1;
@@ -89,7 +94,7 @@ describe('events', function () {
   });
 
   describe('#resources', function () {
-    it('should have event functions', function (done) {
+    it('should have event functions', function (t, done) {
       var bridge = ari.Bridge();
       assert(_.isFunction(bridge.on), 'on exists');
       assert(_.isFunction(bridge.addListener), 'addListener exists');
@@ -103,7 +108,7 @@ describe('events', function () {
       done();
     });
 
-    it('should have scoped events', function (done) {
+    it('should have scoped events', function (t, done) {
       var count = 0;
       var bridge1Count = 0;
       ari.removeAllListeners('BridgeDestroyed');
@@ -137,7 +142,7 @@ describe('events', function () {
       });
     });
 
-    it('should allow multiple scoped events', function (done) {
+    it('should allow multiple scoped events', function (t, done) {
       var count = 0;
       var channel1Count = 0;
       ari.removeAllListeners('ChannelDtmfReceived');
@@ -177,7 +182,7 @@ describe('events', function () {
       });
     });
 
-    it('should allow scoped events that fire only once', function (done) {
+    it('should allow scoped events that fire only once', function (t, done) {
       var count = 0;
       var channel1Count = 0;
       ari.removeAllListeners('ChannelDtmfReceived');
@@ -215,7 +220,7 @@ describe('events', function () {
       });
     });
 
-    it('should allow removing specific scoped events', function (done) {
+    it('should allow removing specific scoped events', function (t, done) {
       var count = 0;
       var channel1Count = 0;
       ari.removeAllListeners('ChannelDtmfReceived');
@@ -258,7 +263,7 @@ describe('events', function () {
       });
     });
 
-    it('should allow removing all scoped events', function (done) {
+    it('should allow removing all scoped events', function (t, done) {
       var count = 0;
       ari.removeAllListeners('ChannelDtmfReceived');
       ari.on('ChannelDtmfReceived', function (event, channel) {
